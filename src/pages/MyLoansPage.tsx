@@ -7,10 +7,21 @@ import {
   type LoanAction,
 } from "../services/loans";
 import { getErrorMessage } from "../services/errorMessages";
+import {
+  getLoanContact,
+  type LoanContact,
+} from "../services/loans";
+
 
 export default function MyLoansPage() {
   const { user } = useAuth();
 
+  const [contacts, setContacts] = useState<
+    Record<string, LoanContact>
+  >({});
+  const [contactLoadingId, setContactLoadingId] =
+    useState<string | null>(null);
+  const [contactError, setContactError] = useState("");
   const [loans, setLoans] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -20,11 +31,12 @@ export default function MyLoansPage() {
   async function refreshLoans() {
     const result = await getMyLoans();
     setLoans(result);
+    setContacts({});
   }
 
   useEffect(() => {
     let active = true;
-
+    
     getMyLoans()
       .then((result) => {
         if (active) setLoans(result);
@@ -77,6 +89,26 @@ export default function MyLoansPage() {
     (loan) => loan.lenderId === user?.id
   );
 
+  
+  async function handleShowContact(loanId: string) {
+    setContactError("");
+    setContactLoadingId(loanId);
+
+    try {
+      const contact = await getLoanContact(loanId);
+
+      setContacts((previous) => ({
+        ...previous,
+        [loanId]: contact,
+      }));
+    } catch (error) {
+      setContactError(getErrorMessage(error));
+    } finally {
+      setContactLoadingId(null);
+    }
+  }
+
+
   function renderLoan(loan: Loan, isLender: boolean) {
     return (
       <article className="loan-card" key={loan.id}>
@@ -113,6 +145,40 @@ export default function MyLoansPage() {
             {new Date(loan.returnDate).toLocaleDateString()}
           </p>
         )}
+
+        
+        {(loan.status === "ACCEPTED" ||
+          loan.status === "ONGOING") && (
+          <div className="loan-contact">
+            <button
+              type="button"
+              disabled={contactLoadingId !== null}
+              onClick={() => void handleShowContact(loan.id)}
+            >
+              {contactLoadingId === loan.id
+                ? "Loading contact..."
+                : "Show Contact"}
+            </button>
+
+            {contacts[loan.id] && (
+              <div>
+                <p>Contact: {contacts[loan.id].name}</p>
+
+                {contacts[loan.id].phoneNumber ? (
+                  <p>
+                    Phone:{" "}
+                    <a href={`tel:${contacts[loan.id].phoneNumber}`}>
+                      {contacts[loan.id].phoneNumber}
+                    </a>
+                  </p>
+                ) : (
+                  <p>This user has not shared a phone number.</p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
 
         <div className="loan-actions">
           {isLender && loan.status === "REQUESTED" && (
@@ -175,6 +241,7 @@ export default function MyLoansPage() {
       <p>Manage your borrowing requests and lent books.</p>
 
       {error && <p role="alert">{error}</p>}
+      {contactError && <p role="alert">{contactError}</p>}
       {success && <p role="status">{success}</p>}
 
       {loading ? (

@@ -36,6 +36,22 @@ export interface Loan {
   };
 }
 
+export interface LoanContact {
+  name: string;
+  phoneNumber: string | null;
+}
+
+
+export async function getLoanContact(
+  loanId: string
+): Promise<LoanContact> {
+  const response = await apiRequest<{ contact: LoanContact }>(
+    `/api/loans/${encodeURIComponent(loanId)}/contact`
+  );
+
+  return response.contact;
+}
+
 export async function getMyLoans(): Promise<Loan[]> {
   const response = await apiRequest<{ loans: Loan[] }>(
     "/api/loans/mine"

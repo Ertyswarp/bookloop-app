@@ -9,8 +9,12 @@ import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import BooksPage from "../pages/BooksPage";
 import MyLibraryPage from "../pages/MyLibraryPage";
+import ProfilePage from "../pages/ProfilePage";
+import { useAuth } from "../context/useAuth";
 
 export default function AppRoutes() {
+  const { user } = useAuth();
+
   return (
     <Routes>
       <Route element={<MainLayout />}>
@@ -21,7 +25,11 @@ export default function AppRoutes() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/my-library" element={<MyLibraryPage />} />
-          <Route path="/my-loans" element={<MyLoansPage />} />
+          <Route
+            path="/my-loans"
+            element={<MyLoansPage key={user?.id ?? "guest"} />}
+          />
+          <Route path="/profile" element={<ProfilePage />} />
         </Route>
 
         <Route
