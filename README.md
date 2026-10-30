@@ -1,411 +1,179 @@
 # BookLoop — Frontend
 
-Application web frontend de **BookLoop**, une plateforme permettant aux utilisateurs de partager, prêter et emprunter des livres entre particuliers.
+React frontend for **BookLoop**, a book-sharing application developed for the **Software Engineering course at ESILV**. Users can manage a personal library, browse the public catalog, and request and track book loans.
 
-Ce projet est développé dans le cadre du module **Software Engineering — ESILV**.
+**Frontend repository:** https://github.com/Ertyswarp/bookloop-app  
+**Backend repository:** https://github.com/Ertyswarp/bookloop-api
 
-Le frontend est développé avec **React, TypeScript et Vite**. Il communique avec une API REST Node.js/Express disponible dans un dépôt séparé.
+## MVP features
 
-## 1. Technologies utilisées
+- Sign up, log in, and log out.
+- JWT-based authenticated session, restored through `/api/auth/me` on refresh.
+- Protected pages for personal books and loans.
+- Personal library: add, edit, hide, and delete eligible books.
+- Public catalog: browse available books, search by title or author, and filter by genre.
+- Borrowing: request a book, view incoming and outgoing requests, accept/reject/cancel, confirm handover, and confirm return.
+- Contextual navigation and API error messages.
 
-| Technologie | Utilité |
-|---|---|
-| React | Construction de l'interface utilisateur |
-| TypeScript | Typage et maintenance du code |
-| Vite | Serveur de développement et compilation |
-| React Router | Gestion de la navigation |
-| ESLint | Analyse statique et qualité du code |
-| CSS | Mise en forme responsive |
-| Fetch API | Communication HTTP avec le backend |
 
-Le frontend est une application web responsive destinée aux ordinateurs et aux appareils mobiles.
+## Technology stack
 
-## 2. Prérequis
+- React, TypeScript, Vite
+- React Router
+- CSS for styling and responsive layouts
+- Fetch API for backend requests
+- ESLint and TypeScript build checks
 
-Avant l'installation, disposer des outils suivants :
+## Prerequisites
 
-- **Node.js 24** et npm
-- **Git**
-- **Visual Studio Code** (recommandé)
-- Un navigateur récent
+Git, Node.js 24 and npm, a modern browser, and a running BookLoop backend. Use `npm.cmd` instead of `npm` in Windows PowerShell if its execution policy blocks npm scripts.
 
-Vérifier les versions :
+## Installation
 
-```bash
-node -v
-npm -v
-git --version
-```
-
-**Note Windows PowerShell :** si `npm` est bloqué par la politique d'exécution des scripts, utiliser `npm.cmd` à la place. Par exemple, `npm.cmd run dev`.
-
-## 3. Installation du frontend
-
-### 3.1 Cloner le dépôt
-
-```bash
+```powershell
 git clone https://github.com/Ertyswarp/bookloop-app.git
 cd bookloop-app
+npm.cmd ci
 ```
 
-### 3.2 Installer les dépendances
-
-```bash
-npm ci
-```
-
-Cette commande installe les dépendances enregistrées dans `package-lock.json`.
-
-Il n'est pas nécessaire d'installer React, Vite ou React Router séparément.
-
-### 3.3 Configurer les variables d'environnement
-
-Créer un fichier `.env.local` à la racine du projet :
+Create `.env.local` at the project root:
 
 ```dotenv
 VITE_API_URL=http://localhost:3000
 ```
 
-Cette variable indique l'adresse du backend BookLoop.
+`VITE_` variables are exposed to the browser and must **never** hold secrets. Keep `.env.local` out of version control.
 
-**Important :** les variables commençant par `VITE_` sont accessibles depuis le navigateur. Ne jamais y placer de mots de passe, de clés privées ou de secrets JWT.
+## Start the application
 
-Le fichier `.env.local` est destiné à la configuration locale et ne doit pas être commité.
+First start the BookLoop API and PostgreSQL using the backend repository. One option is:
 
-## 4. Démarrer le frontend
-
-Exécuter :
-
-```bash
-npm run dev
-```
-
-Vite affiche normalement une adresse similaire à :
-
-```text
-http://localhost:5173/
-```
-
-Ouvrir cette adresse dans le navigateur.
-
-Le serveur Vite recharge automatiquement l'interface après la modification des fichiers.
-
-Pour arrêter le serveur, utiliser `Ctrl + C` dans le terminal.
-
-## 5. Connecter le frontend au backend
-
-Le frontend utilise l'API REST disponible dans le dépôt :
-
-https://github.com/Ertyswarp/bookloop-api
-
-Pour tester les fonctionnalités nécessitant le backend, celui-ci doit également être démarré.
-
-### Méthode recommandée pour le développement
-
-Dans un premier terminal, depuis le dépôt backend :
-
-```bash
-docker compose up -d db
-npm run dev
-```
-
-Dans un deuxième terminal, depuis le dépôt frontend :
-
-```bash
-npm run dev
-```
-
-Le frontend est alors accessible sur `http://localhost:5173` et l'API sur `http://localhost:3000`.
-
-**Attention :** si le conteneur Docker de l'API utilise déjà le port 3000, il faut l'arrêter avant de lancer Express localement :
-
-```bash
-docker compose stop api
-```
-
-Il est également possible de laisser l'API fonctionner entièrement dans Docker :
-
-```bash
+```powershell
+# In the bookloop-api directory
 docker compose up -d --build
 ```
 
-Dans ce cas, il n'est pas nécessaire de lancer `npm run dev` dans le dépôt backend.
+For a fresh backend installation, also complete its database configuration and migrations as described in the backend README.
 
-Sur une installation neuve, il faut configurer les variables d'environnement et appliquer les migrations PostgreSQL selon les instructions du README backend.
+Then start React:
 
-### Vérifier la connexion
+```powershell
+# In the bookloop-app directory
+npm.cmd run dev
+```
 
-Le backend expose notamment :
+Vite usually serves the app at **http://localhost:5173**. The API normally runs at **http://localhost:3000**. Restart Vite after changing `.env.local`.
+
+Alternatively, run PostgreSQL in Docker and Express locally as explained in the backend README. Do not run the API container and the local Express server on the same port simultaneously.
+
+## Pages and navigation
+
+| Route | Page | Access |
+|---|---|---|
+| `/` | Home | Public |
+| `/register` | Sign up | Public |
+| `/login` | Log in | Public |
+| `/books` | Explore Books | Public |
+| `/my-library` | My Library | Signed in |
+| `/my-loans` | My Loans | Signed in |
+
+**My Library:** Users can add books, change their metadata or visibility, and delete books when permitted by the backend. Books with active loans are protected from editing, and books with lending/report history cannot be deleted through the current API.
+
+**Explore Books:** The catalog shows available books and supports client-side title/author search and genre filtering. Authenticated users may request another user's book. Their own books link to library management.
+
+**My Loans:** Incoming lending requests and outgoing borrowing requests are shown separately. Available actions depend on the user's relationship to the loan and its status.
+
+## Authentication and API access
+
+Network calls are centralized in `src/services/api.ts`; domain-specific calls live in `src/services/auth.ts`, `books.ts`, and `loans.ts`.
+
+- A successful login returns a JWT and public user details.
+- For the student MVP, the token is stored in `sessionStorage`, which is accessible to browser JavaScript. This is **not** a production-grade session design; XSS protections remain important.
+- The application sends `Authorization: Bearer <token>` for authenticated requests.
+- `AuthProvider` shares the current user and login/logout state across pages.
+- On reload, `/api/auth/me` validates the stored token.
+- Protected React routes redirect unauthenticated users to `/login`.
+- API `401` handling can clear a rejected session. Backend authorization always remains authoritative.
+- API errors are mapped to readable messages through `src/services/errorMessages.ts`.
+
+The backend currently issues JWTs valid for one hour. When a token expires, the user must log in again.
+
+## Project structure
 
 ```text
-GET http://localhost:3000/api/health
-GET http://localhost:3000/api/health/db
+src/
+  assets/
+  context/
+    AuthContext.ts
+    AuthProvider.tsx
+    useAuth.ts
+  layouts/
+    MainLayout.tsx
+  pages/
+    HomePage.tsx
+    LoginPage.tsx
+    RegisterPage.tsx
+    BooksPage.tsx
+    MyLibraryPage.tsx
+    MyLoansPage.tsx
+  routes/
+    AppRoutes.tsx
+    ProtectedRoute.tsx
+  services/
+    api.ts
+    auth.ts
+    authToken.ts
+    books.ts
+    loans.ts
+    errorMessages.ts
+  App.tsx
+  App.css
+  index.css
+  main.tsx
 ```
 
-Une réponse réussie du premier endpoint est :
+- **Context** shares session state across components.
+- **Layouts** provides navigation, page outlet, and footer.
+- **Pages** implements the user-facing screens.
+- **Routes** declares public and protected navigation.
+- **Services** encapsulates HTTP requests and error handling.
 
-```json
-{
-  "status": "ok",
-  "service": "bookloop-api"
-}
+## Quality checks
+
+```powershell
+npm.cmd run build
+npm.cmd run lint
 ```
 
-La communication HTTP est centralisée dans :
+The team has also manually validated the key flows with two separate accounts: registration/login/logout, library CRUD and persistence, public search, loan request, accept/reject/cancel, handover, return, and access permissions. Automated backend integration and concurrency tests are documented in the API repository. **Automated frontend UI tests are not yet included in this MVP.**
 
-```text
-src/services/api.ts
-```
+## Suggested demo flow
 
-Si une requête échoue, vérifier que le backend est démarré, que `VITE_API_URL` est correcte et que CORS autorise l'origine du frontend.
+1. Open the catalog as a guest and search for a book.
+2. Sign in as the owner and add a book to My Library.
+3. Sign in as a second user in a private browser window and request the book.
+4. Return to the owner account and accept the request.
+5. Confirm handover, then confirm return; verify the book is available again.
+6. Show the backend integration tests if needed.
 
-Après une modification de `.env.local`, redémarrer Vite.
+## Troubleshooting
 
-## 6. Structure du projet
-
-```text
-bookloop-app/
-├── public/
-├── src/
-│   ├── assets/
-│   ├── components/
-│   ├── hooks/
-│   ├── layouts/
-│   │   └── MainLayout.tsx
-│   ├── pages/
-│   │   ├── HomePage.tsx
-│   │   ├── LoginPage.tsx
-│   │   ├── RegisterPage.tsx
-│   │   └── BooksPage.tsx
-│   ├── routes/
-│   │   └── AppRoutes.tsx
-│   ├── services/
-│   │   ├── api.ts
-│   │   └── auth.ts
-│   ├── types/
-│   ├── App.tsx
-│   ├── App.css
-│   ├── index.css
-│   └── main.tsx
-├── .env.local
-├── eslint.config.js
-├── index.html
-├── package.json
-├── package-lock.json
-├── tsconfig.json
-├── vite.config.ts
-└── README.md
-```
-
-Certains fichiers et dossiers sont amenés à évoluer pendant le développement.
-
-### Rôle des dossiers
-
-| Dossier | Responsabilité |
+| Issue | Check |
 |---|---|
-| `components/` | Composants React réutilisables |
-| `pages/` | Pages de l'application |
-| `layouts/` | Structure commune, navigation et footer |
-| `routes/` | Configuration des routes React Router |
-| `services/` | Appels HTTP vers l'API REST |
-| `hooks/` | Hooks React personnalisés |
-| `types/` | Types et interfaces TypeScript |
-| `assets/` | Images et ressources utilisées par React |
+| Cannot reach API | Docker services, API port and `VITE_API_URL` |
+| Login fails | Email/password, API health, and browser Network panel |
+| Redirect to login | Missing, invalid, or expired JWT |
+| Book not shown publicly | It may be `HIDDEN` or `LOANED` |
+| Borrow action rejected | Book availability, ownership, or existing request |
+| npm blocked by PowerShell | Use `npm.cmd` |
+| Config change has no effect | Restart Vite |
 
-## 7. Pages de l'application
+## Scope and limitations
 
-Les routes frontend prévues ou initialisées sont :
+BookLoop is a working student MVP, not a production deployment. The current implementation does not include messaging, notifications, ratings/reviews UI, geographic search, image uploads, or a full admin interface. More comprehensive automated frontend tests, accessibility review, and deployment hardening are future improvements.
 
-| URL | Description |
-|---|---|
-| `/` | Accueil |
-| `/login` | Connexion |
-| `/register` | Inscription |
-| `/books` | Catalogue de livres |
+## Team workflow
 
-Les pages existent initialement sous forme de structures simples. Leur développement fonctionnel et graphique se poursuit progressivement.
-
-Les pages de profil, les détails des livres, les demandes de prêt et les fonctions d'administration seront ajoutés lors des prochains développements.
-
-## 8. Communication avec l'API REST
-
-Les appels HTTP doivent être regroupés dans le dossier `src/services/`, plutôt que dispersés dans les composants React.
-
-Exemple d'utilisation du client HTTP :
-
-```typescript
-import { apiRequest } from "../services/api";
-
-type HealthResponse = {
-  status: string;
-  service: string;
-};
-
-const result = await apiRequest<HealthResponse>("/api/health");
-```
-
-Pour chaque nouveau module, il est recommandé de créer un service dédié :
-
-```text
-services/
-├── api.ts
-├── auth.ts
-├── books.ts
-├── loans.ts
-└── reviews.ts
-```
-
-Les services non encore implémentés seront créés progressivement.
-
-Le frontend ne communique jamais directement avec PostgreSQL. Toutes les opérations sur les données passent par le backend Express.
-
-## 9. Ajouter une nouvelle fonctionnalité
-
-Pour une nouvelle fonctionnalité nécessitant une page React et des appels API, suivre ce workflow :
-
-1. Lire le ticket Jira et ses critères d'acceptation.
-2. Vérifier les endpoints disponibles dans le backend.
-3. Définir les types TypeScript nécessaires dans `src/types/`.
-4. Créer les fonctions HTTP dans `src/services/`.
-5. Créer les composants réutilisables dans `src/components/`.
-6. Développer la page dans `src/pages/`.
-7. Enregistrer la route dans `src/routes/AppRoutes.tsx`.
-8. Ajouter un lien dans `MainLayout.tsx` si nécessaire.
-9. Tester le fonctionnement, les erreurs et l'affichage responsive.
-10. Exécuter les vérifications avant la Pull Request.
-
-Par exemple, une fonctionnalité d'ajout de livre pourrait nécessiter :
-
-```text
-src/pages/AddBookPage.tsx
-src/components/BookForm.tsx
-src/services/books.ts
-src/types/book.ts
-```
-
-Ainsi qu'une modification de `src/routes/AppRoutes.tsx`.
-
-Les nouvelles fonctionnalités doivent respecter les conventions TypeScript, l'architecture modulaire et les exigences définies dans les documents SRS et SDD du projet.
-
-## 10. Vérifier la qualité du code
-
-### Compilation
-
-```bash
-npm run build
-```
-
-Cette commande exécute la vérification TypeScript et construit les fichiers de production dans `dist/`.
-
-### Analyse ESLint
-
-```bash
-npm run lint
-```
-
-Cette commande détecte certaines erreurs et les problèmes de qualité du code.
-
-Avant une Pull Request, les deux commandes doivent réussir.
-
-Les tests automatisés frontend seront ajoutés progressivement avec les fonctionnalités. Les scénarios importants doivent également être vérifiés manuellement dans le navigateur.
-
-## 11. Workflow GitHub pour l'équipe
-
-Le dépôt principal est :
-
-https://github.com/Ertyswarp/bookloop-app
-
-### Récupérer les dernières modifications
-
-```bash
-git switch main
-git pull origin main
-```
-
-### Créer une branche pour un ticket Jira
-
-```bash
-git switch -c feature/nom-fonctionnalite
-```
-
-Par exemple :
-
-```bash
-git switch -c feature/login-page
-```
-
-### Développer et vérifier
-
-```bash
-npm run build
-npm run lint
-git status
-```
-
-### Enregistrer les modifications
-
-```bash
-git add .
-git diff --cached --check
-git commit -m "feat: implement login page"
-git push -u origin feature/login-page
-```
-
-Créer ensuite une **Pull Request vers `main`** sur GitHub.
-
-La Pull Request doit expliquer les modifications, préciser le ticket Jira associé et mentionner les vérifications effectuées.
-
-Éviter les pushes directs sur `main` lors du développement collaboratif.
-
-### Récupérer les nouvelles dépendances
-
-Après un `git pull`, si `package.json` ou `package-lock.json` a changé, réinstaller les dépendances :
-
-```bash
-npm ci
-```
-
-## 12. Problèmes fréquents
-
-| Problème | Solution |
-|---|---|
-| `npm` bloqué dans PowerShell | Utiliser `npm.cmd` |
-| Port 5173 occupé | Arrêter l'ancien serveur ou utiliser le port indiqué par Vite |
-| Erreur d'import TypeScript | Vérifier le chemin et l'export du composant |
-| API inaccessible | Vérifier le backend et `.env.local` |
-| Erreur CORS | Vérifier les origines autorisées côté Express |
-| Dépendance manquante | Exécuter `npm ci` |
-| Modifications d'environnement non appliquées | Redémarrer Vite |
-
-## 13. État actuel du frontend
-
-### Initialisation technique réalisée
-
-- Projet React + TypeScript avec Vite
-- Configuration ESLint
-- Installation de React Router
-- Structure modulaire du projet
-- Layout et navigation de base
-- Pages principales initialisées
-- Configuration des appels vers Express
-- Première vérification réussie de communication frontend/backend
-
-### Développement fonctionnel
-
-- Formulaire d'inscription : en cours de développement et de validation
-- Connexion JWT : à développer
-- Gestion de session et routes protégées : à développer
-- Catalogue et gestion des livres : à développer
-- Gestion des emprunts : à développer
-- Profils, évaluations et modération : à développer
-- Tests frontend et conteneurisation finale : à préparer
-
-Le frontend est **prêt pour le développement collaboratif**, mais l'application BookLoop n'est pas encore complète.
-
----
+Use a dedicated feature branch and open a pull request for team changes. Run `npm.cmd run build` and `npm.cmd run lint` before merging. Do not commit `.env.local` or any credentials.
 
 **BookLoop — ESILV Software Engineering**
-
-Backend : https://github.com/Ertyswarp/bookloop-api
-
-Frontend : https://github.com/Ertyswarp/bookloop-app
