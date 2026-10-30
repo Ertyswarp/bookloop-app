@@ -1,20 +1,46 @@
-
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useNavigate } from "react-router";
+import { useAuth } from "../context/useAuth";
 
 export default function MainLayout() {
+  const { user, loading, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    signOut();
+    navigate("/", { replace: true });
+  }
+
   return (
     <div className="app-layout">
       <header className="site-header">
-        <nav className="navigation" aria-label="Navigation principale">
+        <nav className="navigation" aria-label="Main navigation">
           <NavLink className="brand" to="/">
             BookLoop
           </NavLink>
 
           <div className="nav-links">
-            <NavLink to="/">Accueil</NavLink>
-            <NavLink to="/books">Livres</NavLink>
-            <NavLink to="/login">Connexion</NavLink>
-            <NavLink to="/register">Inscription</NavLink>
+            <NavLink to="/">Home</NavLink>
+            <NavLink to="/books">Books</NavLink>
+
+            {!loading && (
+              user ? (
+                <>
+                  <NavLink to="/my-library">My Library</NavLink>
+                  <NavLink to="/my-loans">My Loans</NavLink>
+
+                  <span>Hi, {user.name}</span>
+
+                  <button type="button" onClick={handleLogout}>
+                    Log out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <NavLink to="/login">Log in</NavLink>
+                  <NavLink to="/register">Sign up</NavLink>
+                </>
+              )
+            )}
           </div>
         </nav>
       </header>
