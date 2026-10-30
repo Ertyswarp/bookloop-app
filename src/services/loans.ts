@@ -18,6 +18,9 @@ export interface Loan {
   requestDate: string;
   startDate: string | null;
   returnDate: string | null;
+  dueDate: string | null;
+  borrowerConfirmed: boolean;
+  lenderConfirmed: boolean;
 
   book: {
     id: string;
@@ -41,6 +44,20 @@ export interface LoanContact {
   phoneNumber: string | null;
 }
 
+export async function startLoanWithDueDate(
+  id: string,
+  dueDate: string
+): Promise<Loan> {
+  const response = await apiRequest<{ loan: Loan }>(
+    `/api/loans/${encodeURIComponent(id)}/start`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ dueDate }),
+    }
+  );
+
+  return response.loan;
+}
 
 export async function getLoanContact(
   loanId: string

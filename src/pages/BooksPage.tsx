@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { getAllBooks, type Book } from "../services/books";
+import {
+  getAllBooks,
+  getAvailableBookFilters,
+  type Book,
+} from "../services/books";
 import { useAuth } from "../context/useAuth";
 import { useNavigate } from "react-router";
 import { requestLoan } from "../services/loans";
@@ -20,62 +24,73 @@ export default function BooksPage() {
 
   const [search, setSearch] = useState("");
   const [selectedGenre, setSelectedGenre] = useState("ALL");
+  const [selectedCity, setSelectedCity] = useState("ALL");
+  const [genres, setGenres] = useState<string[]>([]);
+  const [cities, setCities] = useState<string[]>([]);
 
 
 
   useEffect(() => {
     let active = true;
 
-    async function loadBooks() {
-      try {
-        const result = await getAllBooks();
+    getAvailableBookFilters()
+      .then((filters) => {
+        if (!active) return;
 
+        setGenres(filters.genres);
+        setCities(filters.cities);
+      })
+      .catch(() => {
         if (active) {
-          setBooks(result);
+          setError("Unable to load catalog filters.");
         }
-      } catch {
-        if (active) {
-          setError("Unable to load the book catalog.");
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadBooks();
+      });
 
     return () => {
       active = false;
     };
   }, []);
 
-  const genres = useMemo(() => {
-    const values = books
-      .map((book) => book.genre)
-      .filter((genre): genre is string => Boolean(genre));
+  useEffect(() => {
+    let active = true;
 
-    return [...new Set(values)].sort();
-  }, [books]);
+    // Avoid sending a request after every keystroke.
+    const timeoutId = window.setTimeout(() => {
+      setLoading(true);
+      setError("");
 
-  const filteredBooks = useMemo(() => {
-    const query = search.trim().toLowerCase();
+      void getAllBooks({
+        query: search.trim() || undefined,
+        genre:
+          selectedGenre === "ALL"
+            ? undefined
+            : selectedGenre,
+        location:
+          selectedCity === "ALL"
+            ? undefined
+            : selectedCity,
+      })
+        .then((result) => {
+          if (active) setBooks(result);
+        })
+        .catch(() => {
+          if (active) {
+            setError("Unable to load the book catalog.");
+            setBooks([]);
+          }
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, search ? 300 : 0);
 
-    return books.filter((book) => {
-      const matchesSearch =
-        book.title.toLowerCase().includes(query) ||
-        book.author.toLowerCase().includes(query);
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+    };
+  }, [search, selectedGenre, selectedCity]);
 
-      const matchesGenre =
-        selectedGenre === "ALL" ||
-        book.genre === selectedGenre;
 
-      return matchesSearch && matchesGenre;
-    });
-  }, [books, search, selectedGenre]);
-
-  
   async function handleBorrow(book: Book) {
     if (!user) {
       navigate("/login");
@@ -147,6 +162,26 @@ export default function BooksPage() {
             ))}
           </select>
         </div>
+
+        <div>
+          <label htmlFor="city-filter">City</label>
+
+          <select
+            id="city-filter"
+            value={selectedCity}
+            onChange={(event) =>
+              setSelectedCity(event.target.value)
+            }
+          >
+            <option value="ALL">All cities</option>
+
+            {cities.map((city) => (
+              <option key={city} value={city}>
+                {city}
+              </option>
+            ))}
+          </select>
+        </div>
       </section>
 
       {error && <p role="alert">{error}</p>}
@@ -156,13 +191,13 @@ export default function BooksPage() {
         <p>Loading books...</p>
       ) : (
         <section>
-          <h2>Available Books ({filteredBooks.length})</h2>
+          <h2>Available Books ({books.length})</h2>
 
-          {filteredBooks.length === 0 ? (
+          {books.length === 0 ? (
             <p>No books found. Try a different search.</p>
           ) : (
             <div className="books-grid">
-              {filteredBooks.map((book) => {
+              {books.map((book) => {
                 const isOwner = user?.id === book.ownerId;
 
                 return (
@@ -183,6 +218,9 @@ export default function BooksPage() {
                     <p>Condition: {book.condition}</p>
                     <p>
                       Shared by: {book.owner?.name ?? "Unknown"}
+                    </p>
+                    <p>
+                      City: {book.owner?.location || "Not specified"}
                     </p>
 
                     <p>

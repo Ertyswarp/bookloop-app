@@ -6,6 +6,7 @@ export interface Profile {
   email: string;
   phoneNumber: string | null;
   sharePhoneWithLoans: boolean;
+  location: string | null;
 }
 
 export async function getMyProfile(): Promise<Profile> {
@@ -19,6 +20,7 @@ export async function getMyProfile(): Promise<Profile> {
 export async function updateMyProfile(data: {
   phoneNumber: string | null;
   sharePhoneWithLoans: boolean;
+  location: string | null;
 }): Promise<Profile> {
   const response = await apiRequest<{ profile: Profile }>(
     "/api/profile/me",

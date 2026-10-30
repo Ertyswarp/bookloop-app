@@ -5,17 +5,26 @@ import {
   updateLoanStatus,
   type Loan,
   type LoanAction,
+  startLoanWithDueDate,
 } from "../services/loans";
 import { getErrorMessage } from "../services/errorMessages";
 import {
   getLoanContact,
   type LoanContact,
 } from "../services/loans";
+import {
+  getMyReviews,
+  submitReview,
+  type Review,
+} from "../services/reviews";
 
 
 export default function MyLoansPage() {
   const { user } = useAuth();
 
+  const [dueDates, setDueDates] = useState<
+    Record<string, string>
+  >({});
   const [contacts, setContacts] = useState<
     Record<string, LoanContact>
   >({});
@@ -27,6 +36,26 @@ export default function MyLoansPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [minDueDate] = useState(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const year = tomorrow.getFullYear();
+    const month = String(tomorrow.getMonth() + 1).padStart(2, "0");
+    const day = String(tomorrow.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  });
+  const [myReviews, setMyReviews] = useState<Review[]>([]);
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+  const [comments, setComments] = useState<Record<string, string>>({});
+  const [reviewBusyId, setReviewBusyId] = useState<string | null>(null);
+
+
+  async function refreshReviews() {
+    const result = await getMyReviews();
+    setMyReviews(result);
+  }
 
   async function refreshLoans() {
     const result = await getMyLoans();
@@ -34,15 +63,21 @@ export default function MyLoansPage() {
     setContacts({});
   }
 
+
   useEffect(() => {
     let active = true;
-    
-    getMyLoans()
-      .then((result) => {
-        if (active) setLoans(result);
+
+    Promise.all([getMyLoans(), getMyReviews()])
+      .then(([loansResult, reviewsResult]) => {
+        if (!active) return;
+
+        setLoans(loansResult);
+        setMyReviews(reviewsResult);
       })
       .catch(() => {
-        if (active) setError("Unable to load loans.");
+        if (active) {
+          setError("Unable to load loans or reviews.");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -52,6 +87,32 @@ export default function MyLoansPage() {
       active = false;
     };
   }, []);
+
+
+
+  async function handleSubmitReview(loanId: string) {
+    if (reviewBusyId !== null) return;
+
+    setReviewBusyId(loanId);
+    setError("");
+    setSuccess("");
+
+    try {
+      await submitReview({
+        loanId,
+        rating: ratings[loanId] ?? 5,
+        comment: comments[loanId]?.trim() || undefined,
+      });
+
+      await refreshReviews();
+      setSuccess("Review submitted successfully.");
+    } catch (error) {
+      setError(getErrorMessage(error));
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
+
 
   async function handleAction(
     loan: Loan,
@@ -81,6 +142,31 @@ export default function MyLoansPage() {
     }
   }
 
+  async function handleStartLoan(loan: Loan) {
+    if (busyId !== null) return;
+
+    const dueDate = dueDates[loan.id];
+
+    if (!dueDate) {
+      setError("Please select a due date.");
+      return;
+    }
+
+    setBusyId(loan.id);
+    setError("");
+    setSuccess("");
+
+    try {
+      await startLoanWithDueDate(loan.id, dueDate);
+      await refreshLoans();
+      setSuccess("Book handover confirmed.");
+    } catch (error) {
+      setError(getErrorMessage(error));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const borrowed = loans.filter(
     (loan) => loan.borrowerId === user?.id
   );
@@ -89,7 +175,7 @@ export default function MyLoansPage() {
     (loan) => loan.lenderId === user?.id
   );
 
-  
+
   async function handleShowContact(loanId: string) {
     setContactError("");
     setContactLoadingId(loanId);
@@ -125,6 +211,20 @@ export default function MyLoansPage() {
           Status: <strong>{loan.status}</strong>
         </p>
 
+        {loan.status === "ONGOING" && (
+          <div>
+            <p>
+              Borrower Confirmation:{" "}
+              {loan.borrowerConfirmed ? "Confirmed" : "Pending"}
+            </p>
+
+            <p>
+              Lender Confirmation:{" "}
+              {loan.lenderConfirmed ? "Confirmed" : "Pending"}
+            </p>
+          </div>
+        )}
+
         <p>
           Requested:{" "}
           {new Date(loan.requestDate).toLocaleDateString()}
@@ -139,6 +239,15 @@ export default function MyLoansPage() {
           </p>
         )}
 
+        {loan.dueDate && (
+          <p>
+            Due Date:{" "}
+            <strong>
+              {loan.dueDate.slice(0, 10)}
+            </strong>
+          </p>
+        )}
+
         {loan.returnDate && (
           <p>
             Returned:{" "}
@@ -146,7 +255,7 @@ export default function MyLoansPage() {
           </p>
         )}
 
-        
+
         {(loan.status === "ACCEPTED" ||
           loan.status === "ONGOING") && (
           <div className="loan-contact">
@@ -212,25 +321,108 @@ export default function MyLoansPage() {
           )}
 
           {isLender && loan.status === "ACCEPTED" && (
-            <button
-              type="button"
-              disabled={busyId !== null}
-              onClick={() => void handleAction(loan, "start")}
-            >
-              Confirm Handover
-            </button>
+            <div>
+              <label htmlFor={`due-date-${loan.id}`}>
+                Expected Return Date
+              </label>
+
+              <input
+                id={`due-date-${loan.id}`}
+                type="date"
+                value={dueDates[loan.id] ?? ""}
+                min={minDueDate}
+                onChange={(event) => {
+                  setDueDates((previous) => ({
+                    ...previous,
+                    [loan.id]: event.target.value,
+                  }));
+                }}
+              />
+
+              <button
+                type="button"
+                disabled={busyId !== null || !dueDates[loan.id]}
+                onClick={() => void handleStartLoan(loan)}
+              >
+                Confirm Handover
+              </button>
+            </div>
           )}
 
-          {isLender && loan.status === "ONGOING" && (
-            <button
-              type="button"
-              disabled={busyId !== null}
-              onClick={() => void handleAction(loan, "return")}
-            >
-              Confirm Return
-            </button>
+          {loan.status === "ONGOING" &&
+            !(isLender
+              ? loan.lenderConfirmed
+              : loan.borrowerConfirmed) && (
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => void handleAction(loan, "return")}
+              >
+                Confirm Return
+              </button>
           )}
         </div>
+
+
+        {loan.status === "RETURNED" && (
+          <div className="loan-review">
+            {myReviews.some((review) => review.loanId === loan.id) ? (
+              <p>Your review has been submitted.</p>
+            ) : (
+              <div>
+                <h4>Rate your experience</h4>
+
+                <label htmlFor={`rating-${loan.id}`}>
+                  Rating
+                </label>
+
+                <select
+                  id={`rating-${loan.id}`}
+                  value={ratings[loan.id] ?? 5}
+                  onChange={(event) => {
+                    setRatings((previous) => ({
+                      ...previous,
+                      [loan.id]: Number(event.target.value),
+                    }));
+                  }}
+                >
+                  <option value={5}>5 - Excellent</option>
+                  <option value={4}>4 - Good</option>
+                  <option value={3}>3 - Average</option>
+                  <option value={2}>2 - Poor</option>
+                  <option value={1}>1 - Very poor</option>
+                </select>
+
+                <label htmlFor={`comment-${loan.id}`}>
+                  Comment (optional)
+                </label>
+
+                <textarea
+                  id={`comment-${loan.id}`}
+                  maxLength={1000}
+                  value={comments[loan.id] ?? ""}
+                  onChange={(event) => {
+                    setComments((previous) => ({
+                      ...previous,
+                      [loan.id]: event.target.value,
+                    }));
+                  }}
+                  placeholder="Describe your experience..."
+                />
+
+                <button
+                  type="button"
+                  disabled={reviewBusyId !== null}
+                  onClick={() => void handleSubmitReview(loan.id)}
+                >
+                  {reviewBusyId === loan.id
+                    ? "Submitting..."
+                    : "Submit Review"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </article>
     );
   }

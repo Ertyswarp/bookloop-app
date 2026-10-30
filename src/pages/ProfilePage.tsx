@@ -4,6 +4,7 @@ import { getErrorMessage } from "../services/errorMessages";
 
 export default function ProfilePage() {
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [location, setLocation] = useState("");
   const [sharePhone, setSharePhone] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -18,6 +19,7 @@ export default function ProfilePage() {
         if (!active) return;
         setPhoneNumber(profile.phoneNumber ?? "");
         setSharePhone(profile.sharePhoneWithLoans);
+        setLocation(profile.location ?? "");
       })
       .catch((err: unknown) => {
         if (active) setError(getErrorMessage(err));
@@ -41,7 +43,14 @@ export default function ProfilePage() {
       const profile = await updateMyProfile({
         phoneNumber: phoneNumber.trim() || null,
         sharePhoneWithLoans: sharePhone,
+        location: location.trim() || null,
       });
+
+      setPhoneNumber(profile.phoneNumber ?? "");
+      setSharePhone(profile.sharePhoneWithLoans);
+      setLocation(profile.location ?? "");
+
+      setSuccess("Profile updated successfully.");
 
       setPhoneNumber(profile.phoneNumber ?? "");
       setSharePhone(profile.sharePhoneWithLoans);
@@ -65,6 +74,27 @@ export default function ProfilePage() {
         <p>Loading your profile...</p>
       ) : (
         <form onSubmit={handleSubmit} className="book-form-section">
+          <div>
+            <label htmlFor="location">City (optional)</label>
+
+            <input
+              id="location"
+              type="text"
+              value={location}
+              onChange={(event) => setLocation(event.target.value)}
+              placeholder="e.g. Paris"
+              maxLength={100}
+              minLength={2}
+              autoComplete="address-level2"
+            />
+
+            <p>
+              Enter your city only, not your full address.
+              Your city may be shown in public book listings
+              to help other users find books nearby.
+            </p>
+          </div>
+
           <div>
             <label htmlFor="phone-number">Phone number (optional)</label>
             <input

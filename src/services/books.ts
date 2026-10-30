@@ -16,6 +16,7 @@ export interface Book {
   owner?: {
     id: string;
     name: string;
+    location: string | null;
   };
 }
 
@@ -78,10 +79,53 @@ export async function deleteBook(id: string): Promise<void> {
 }
 
 
-export async function getAllBooks(): Promise<Book[]> {
+
+export interface BookSearchFilters {
+  query?: string;
+  genre?: string;
+  location?: string;
+}
+
+export interface AvailableBookFilters {
+  genres: string[];
+  cities: string[];
+}
+
+export async function getAllBooks(
+  filters: BookSearchFilters = {}
+): Promise<Book[]> {
+  const params = new URLSearchParams();
+
+  if (filters.query?.trim()) {
+    params.set("query", filters.query.trim());
+  }
+
+  if (filters.genre) {
+    params.set("genre", filters.genre);
+  }
+
+  if (filters.location) {
+    params.set("location", filters.location);
+  }
+
+  const queryString = params.toString();
+
+  const endpoint = queryString
+    ? `/api/books?${queryString}`
+    : "/api/books";
+
   const response = await apiRequest<{ books: Book[] }>(
-    "/api/books"
+    endpoint
   );
 
   return response.books;
+}
+
+export async function getAvailableBookFilters():
+  Promise<AvailableBookFilters> {
+  const response = await apiRequest<{
+    filters: AvailableBookFilters;
+  }>("/api/books/filters");
+
+  return response.filters;
 }
