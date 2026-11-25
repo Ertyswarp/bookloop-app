@@ -17,6 +17,7 @@ export interface Book {
     id: string;
     name: string;
     location: string | null;
+    ratingAvg: number | null;
   };
 }
 

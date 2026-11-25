@@ -302,3 +302,107 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Reputation, reports, administration */
+.rating-badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #fff4d6;
+  color: #6b4a00;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rating-empty {
+  background: #eef0f3;
+  color: #4a5160;
+  font-weight: 400;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #9a3412;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.report-form {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.report-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.report-sent {
+  font-size: 0.9rem;
+  color: #166534;
+}
+
+.report-reason {
+  font-style: italic;
+}
+
+.danger-button {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #b91c1c;
+}
+
+.privacy-section {
+  margin-top: 2rem;
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.admin-tabs button[aria-selected="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.table-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-wrapper th,
+.table-wrapper td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid #e2e5ea;
+  vertical-align: top;
+}
+
+.review-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

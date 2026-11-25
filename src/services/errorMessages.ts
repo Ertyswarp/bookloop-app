@@ -40,6 +40,24 @@ export function getErrorMessage(error: unknown): string {
     case "BOOK_CONFLICT":
       return "This item was updated by another request. Please try again.";
 
+    case "ACTIVE_LOANS":
+      return "You cannot delete your account while a loan is accepted or ongoing.";
+
+    case "CANNOT_REPORT_SELF":
+      return "You cannot report yourself or your own book.";
+
+    case "TARGET_NOT_FOUND":
+      return "The reported item no longer exists.";
+
+    case "REPORT_ALREADY_RESOLVED":
+      return "This report has already been resolved.";
+
+    case "CANNOT_SUSPEND_SELF":
+      return "You cannot suspend your own account.";
+
+    case "USER_NOT_FOUND":
+      return "This user does not exist or is no longer active.";
+
     case "VALIDATION_ERROR":
       return "Please check the information you entered.";
 

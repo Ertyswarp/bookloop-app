@@ -10,6 +10,15 @@ import RegisterPage from "../pages/RegisterPage";
 import BooksPage from "../pages/BooksPage";
 import MyLibraryPage from "../pages/MyLibraryPage";
 import ProfilePage from "../pages/ProfilePage";
+import UserProfilePage from "../pages/UserProfilePage";
+import AdminPage from "../pages/AdminPage";
+import AdminRoute from "./AdminRoute";
+import { useParams } from "react-router";
+
+function UserProfilePageKeyed() {
+  const { id } = useParams();
+  return <UserProfilePage key={id} />;
+}
 import { useAuth } from "../context/useAuth";
 
 export default function AppRoutes() {
@@ -22,6 +31,7 @@ export default function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/books" element={<BooksPage />} />
+        <Route path="/users/:id" element={<UserProfilePageKeyed />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="/my-library" element={<MyLibraryPage />} />
@@ -30,6 +40,10 @@ export default function AppRoutes() {
             element={<MyLoansPage key={user?.id ?? "guest"} />}
           />
           <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminPage />} />
         </Route>
 
         <Route
