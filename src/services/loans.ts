@@ -31,11 +31,13 @@ export interface Loan {
   borrower: {
     id: string;
     name: string;
+    ratingAvg: number | null;
   };
 
   lender: {
     id: string;
     name: string;
+    ratingAvg: number | null;
   };
 }
 

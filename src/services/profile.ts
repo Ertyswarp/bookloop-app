@@ -7,6 +7,9 @@ export interface Profile {
   phoneNumber: string | null;
   sharePhoneWithLoans: boolean;
   location: string | null;
+  role: "USER" | "ADMIN";
+  ratingAvg: number | null;
+  createdAt: string;
 }
 
 export async function getMyProfile(): Promise<Profile> {
@@ -31,4 +34,14 @@ export async function updateMyProfile(data: {
   );
 
   return response.profile;
+}
+
+/** GDPR: right of access — returns all personal data as JSON. */
+export async function exportMyData(): Promise<unknown> {
+  return apiRequest<unknown>("/api/profile/me/export");
+}
+
+/** GDPR: right to erasure — soft-deletes and anonymises the account. */
+export async function deleteMyAccount(): Promise<void> {
+  await apiRequest<void>("/api/profile/me", { method: "DELETE" });
 }

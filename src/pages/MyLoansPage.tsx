@@ -1,3 +1,6 @@
+import { Link } from "react-router";
+import RatingBadge from "../components/RatingBadge";
+import ReportButton from "../components/ReportButton";
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/useAuth";
 import {
@@ -204,7 +207,16 @@ export default function MyLoansPage() {
 
         <p>
           {isLender ? "Borrower" : "Owner"}:{" "}
-          {isLender ? loan.borrower.name : loan.lender.name}
+          <Link
+            to={`/users/${isLender ? loan.borrower.id : loan.lender.id}`}
+          >
+            {isLender ? loan.borrower.name : loan.lender.name}
+          </Link>{" "}
+          <RatingBadge
+            rating={
+              isLender ? loan.borrower.ratingAvg : loan.lender.ratingAvg
+            }
+          />
         </p>
 
         <p>
@@ -422,6 +434,13 @@ export default function MyLoansPage() {
               </div>
             )}
           </div>
+        )}
+        {["ACCEPTED", "ONGOING", "RETURNED"].includes(loan.status) && (
+          <ReportButton
+            loanId={loan.id}
+            targetUserId={isLender ? loan.borrower.id : loan.lender.id}
+            label="Report a problem with this loan"
+          />
         )}
       </article>
     );

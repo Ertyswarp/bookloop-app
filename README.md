@@ -5,16 +5,17 @@ React frontend for **BookLoop**, a book-sharing application developed for the **
 **Frontend repository:** https://github.com/Ertyswarp/bookloop-app  
 **Backend repository:** https://github.com/Ertyswarp/bookloop-api
 
-## MVP features
+## Features
 
-- Sign up, log in, and log out.
-- JWT-based authenticated session, restored through `/api/auth/me` on refresh.
-- Protected pages for personal books and loans.
+- Sign up, log in, and log out; session restored through `/api/auth/me` on refresh.
 - Personal library: add, edit, hide, and delete eligible books.
-- Public catalog: browse available books, search by title or author, and filter by genre.
-- Borrowing: request a book, view incoming and outgoing requests, accept/reject/cancel, confirm handover, and confirm return.
-- Contextual navigation and API error messages.
-
+- Catalog: search by title or author, filter by genre and city; each owner's reliability rating is shown.
+- Borrowing in 3 steps: search → "Borrow Book" → optional message → "Send request".
+- My Loans: incoming and outgoing requests, accept/reject/cancel, handover with due date, two-party return, contact sharing, reviews, history.
+- Public user profiles with average rating and reviews received.
+- Report a listing, a user, or a problem with a loan.
+- My Profile: city, phone sharing, GDPR data download and account deletion.
+- Admin page (ADMIN role only): reports moderation, account suspension, audit log, manual reminder run.
 
 ## Technology stack
 
@@ -76,6 +77,9 @@ Alternatively, run PostgreSQL in Docker and Express locally as explained in the 
 | `/books` | Explore Books | Public |
 | `/my-library` | My Library | Signed in |
 | `/my-loans` | My Loans | Signed in |
+| `/profile` | My Profile (+ GDPR) | Signed in |
+| `/users/:id` | Public profile and rating | Public |
+| `/admin` | Administration | ADMIN |
 
 **My Library:** Users can add books, change their metadata or visibility, and delete books when permitted by the backend. Books with active loans are protected from editing, and books with lending/report history cannot be deleted through the current API.
 
@@ -149,12 +153,16 @@ The team has also manually validated the key flows with two separate accounts: r
 
 ## Suggested demo flow
 
-1. Open the catalog as a guest and search for a book.
-2. Sign in as the owner and add a book to My Library.
-3. Sign in as a second user in a private browser window and request the book.
-4. Return to the owner account and accept the request.
-5. Confirm handover, then confirm return; verify the book is available again.
-6. Show the backend integration tests if needed.
+Run `npm.cmd run seed` in `bookloop-api` first (password `BookLoop123!` for every account).
+
+1. As a guest, search "dune" in the catalog and filter by city: the owner's rating is shown.
+2. Log in as `bob@bookloop.test`, click "Borrow Book", add a message and send the request.
+3. In a private window, log in as `alice@bookloop.test`: accept the request, then confirm handover with a due date.
+4. Both users confirm the return, then review each other: the rating updates on the public profile.
+5. As Alice, report a problem with the loan.
+6. Log in as `admin@bookloop.test`, open Admin: resolve the report, suspend/reactivate an account, show the audit log.
+7. In My Profile, download the GDPR data export.
+8. Show the email notifications in the API logs and the backend test suite.
 
 ## Troubleshooting
 
@@ -170,7 +178,7 @@ The team has also manually validated the key flows with two separate accounts: r
 
 ## Scope and limitations
 
-BookLoop is a working student MVP, not a production deployment. The current implementation does not include messaging, notifications, ratings/reviews UI, geographic search, image uploads, or a full admin interface. More comprehensive automated frontend tests, accessibility review, and deployment hardening are future improvements.
+BookLoop is a working student project, not a production deployment. Out of scope for v1 (BRD 1.4): postal delivery, payment/deposit, native mobile app. The interface is currently in English; the SDD (9.2) asks for French first, with the structure ready for English. Image uploads (only a photo URL), automated frontend tests and deployment hardening are future improvements.
 
 ## Team workflow
 

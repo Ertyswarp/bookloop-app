@@ -28,6 +28,9 @@ export default function MainLayout() {
                   <NavLink to="/my-library">My Library</NavLink>
                   <NavLink to="/my-loans">My Loans</NavLink>
                   <NavLink to="/profile">My Profile</NavLink>
+                  {user.role === "ADMIN" && (
+                    <NavLink to="/admin">Admin</NavLink>
+                  )}
 
                   <span>Hi, {user.name}</span>
 

@@ -8,6 +8,8 @@ import {
 import { useAuth } from "../context/useAuth";
 import { useNavigate } from "react-router";
 import { requestLoan } from "../services/loans";
+import RatingBadge from "../components/RatingBadge";
+import ReportButton from "../components/ReportButton";
 
 export default function BooksPage() {
   const { user } = useAuth();
@@ -17,6 +19,11 @@ export default function BooksPage() {
     useState<string | null>(null);
 
   const [borrowError, setBorrowError] = useState("");
+
+  // Book whose request form is open, and the optional message to the lender.
+  const [composingBookId, setComposingBookId] =
+    useState<string | null>(null);
+  const [requestMessage, setRequestMessage] = useState("");
 
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,7 +112,7 @@ export default function BooksPage() {
     setRequestingBookId(book.id);
 
     try {
-      await requestLoan(book.id);
+      await requestLoan(book.id, requestMessage);
       navigate("/my-loans");
     } catch (error) {
       console.error("Borrow request failed:", error);
@@ -217,7 +224,15 @@ export default function BooksPage() {
                     </p>
                     <p>Condition: {book.condition}</p>
                     <p>
-                      Shared by: {book.owner?.name ?? "Unknown"}
+                      Shared by:{" "}
+                      {book.owner ? (
+                        <Link to={`/users/${book.owner.id}`}>
+                          {book.owner.name}
+                        </Link>
+                      ) : (
+                        "Unknown"
+                      )}{" "}
+                      <RatingBadge rating={book.owner?.ratingAvg} />
                     </p>
                     <p>
                       City: {book.owner?.location || "Not specified"}
@@ -231,16 +246,61 @@ export default function BooksPage() {
                       <Link to="/my-library">
                         Manage your book
                       </Link>
-                    ) : user ? (
-                      <button
-                        type="button"
-                        onClick={() => void handleBorrow(book)}
-                        disabled={requestingBookId !== null}
+                    ) : user && composingBookId === book.id ? (
+                      <form
+                        className="report-form"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void handleBorrow(book);
+                        }}
                       >
-                        {requestingBookId === book.id
-                          ? "Requesting..."
-                          : "Borrow Book"}
-                      </button>
+                        <label>
+                          Message to the owner (optional)
+                          <textarea
+                            value={requestMessage}
+                            onChange={(event) =>
+                              setRequestMessage(event.target.value)
+                            }
+                            maxLength={500}
+                            rows={2}
+                            placeholder="When and where could we meet?"
+                          />
+                        </label>
+                        <div className="form-actions">
+                          <button
+                            type="submit"
+                            disabled={requestingBookId !== null}
+                          >
+                            {requestingBookId === book.id
+                              ? "Requesting..."
+                              : "Send request"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setComposingBookId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : user ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRequestMessage("");
+                            setComposingBookId(book.id);
+                          }}
+                          disabled={requestingBookId !== null}
+                        >
+                          Borrow Book
+                        </button>
+                        <ReportButton
+                          targetBookId={book.id}
+                          targetUserId={book.ownerId}
+                          label="Report this listing"
+                        />
+                      </>
                     ) : (
                       <Link to="/login">
                         Log in to borrow
