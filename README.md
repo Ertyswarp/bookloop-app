@@ -19,8 +19,9 @@ React frontend for **BookLoop**, a book-sharing application developed for the **
 
 ## Technology stack
 
-- React, TypeScript, Vite
+- React 19, TypeScript, Vite (dev proxy `/api` → `http://localhost:3000`)
 - React Router
+- PropTypes (runtime checks of component props)
 - CSS for styling and responsive layouts
 - Fetch API for backend requests
 - ESLint and TypeScript build checks
@@ -37,35 +38,27 @@ cd bookloop-app
 npm.cmd ci
 ```
 
-Create `.env.local` at the project root:
+No configuration is needed in development: `vite.config.ts` proxies every `/api` request to the Express API on `http://localhost:3000`, so the app calls relative URLs such as `/api/books`.
 
-```dotenv
-VITE_API_URL=http://localhost:3000
-```
-
-`VITE_` variables are exposed to the browser and must **never** hold secrets. Keep `.env.local` out of version control.
+`VITE_API_URL` (see `.env.example`) is only for a backend deployed on another host. `VITE_` variables are exposed to the browser and must **never** hold secrets.
 
 ## Start the application
 
-First start the BookLoop API and PostgreSQL using the backend repository. One option is:
+1. Start the API (MongoDB Atlas or the local MongoDB container), as described in the backend README:
 
 ```powershell
 # In the bookloop-api directory
-docker compose up -d --build
+npm.cmd run dev
 ```
 
-For a fresh backend installation, also complete its database configuration and migrations as described in the backend README.
-
-Then start React:
+2. Start React:
 
 ```powershell
 # In the bookloop-app directory
 npm.cmd run dev
 ```
 
-Vite usually serves the app at **http://localhost:5173**. The API normally runs at **http://localhost:3000**. Restart Vite after changing `.env.local`.
-
-Alternatively, run PostgreSQL in Docker and Express locally as explained in the backend README. Do not run the API container and the local Express server on the same port simultaneously.
+Vite serves the app at **http://localhost:5173** (or the next free port). The home page shows the API welcome message from `GET /api`, which confirms that the proxy and the backend work.
 
 ## Pages and navigation
 
@@ -106,41 +99,26 @@ The backend currently issues JWTs valid for one hour. When a token expires, the 
 
 ```text
 src/
-  assets/
-  context/
-    AuthContext.ts
-    AuthProvider.tsx
-    useAuth.ts
-  layouts/
-    MainLayout.tsx
-  pages/
-    HomePage.tsx
-    LoginPage.tsx
-    RegisterPage.tsx
-    BooksPage.tsx
-    MyLibraryPage.tsx
-    MyLoansPage.tsx
-  routes/
-    AppRoutes.tsx
-    ProtectedRoute.tsx
-  services/
-    api.ts
-    auth.ts
-    authToken.ts
-    books.ts
-    loans.ts
-    errorMessages.ts
-  App.tsx
-  App.css
-  index.css
-  main.tsx
+  components/            reusable UI (Lab 8)
+    Header.tsx           navigation, depends on the signed-in user and role
+    BookRow.tsx          one book of My Library: Edit, Hide/Show, Delete (PropTypes)
+    BookForm.tsx         controlled form to add or edit a book (PropTypes)
+    RatingBadge.tsx      reliability rating (PropTypes)
+    ReportButton.tsx
+  hooks/                 custom hooks (Lab 8)
+    useMyBooks.ts        loads My Library and centralises create / update / delete / toggle
+    useApiMessage.ts     GET /api welcome message
+  context/               session (AuthProvider, useAuth)
+  layouts/MainLayout.tsx Header + page outlet + footer
+  pages/                 Home, Books, MyLibrary, MyLoans, Profile, UserProfile, Admin, Login, Register
+  routes/                AppRoutes, ProtectedRoute, AdminRoute (React Router)
+  services/              fetch wrappers per API resource + error messages
+  utils/propTypes.ts     checkProps() helper and shared book shape
 ```
 
-- **Context** shares session state across components.
-- **Layouts** provides navigation, page outlet, and footer.
-- **Pages** implements the user-facing screens.
-- **Routes** declares public and protected navigation.
-- **Services** encapsulates HTTP requests and error handling.
+- **Components** receive data and callbacks through props; their PropTypes are checked at runtime in development. React 19 no longer runs `Component.propTypes` itself, so components call `checkProps()` (`PropTypes.checkPropTypes`): an invalid prop logs a warning in the browser console.
+- **Hooks** keep data logic out of the pages. `MyLibraryPage` is the Lab 8 pattern: `useMyBooks()` (like `useDoctors`) + `BookRow` (like `DoctorRow`, with *Hide/Show* in place of *Toggle active*) + `BookForm`.
+- **Services** encapsulate HTTP requests and error handling; **routes** declare public, signed-in and admin navigation.
 
 ## Quality checks
 
