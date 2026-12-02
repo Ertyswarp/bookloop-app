@@ -1,10 +1,8 @@
 import { getToken } from "./authToken";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
-if (!API_URL) {
-  throw new Error("VITE_API_URL is not configured");
-}
+// Vide par défaut : les requêtes partent vers /api, que le proxy Vite redirige
+// vers http://localhost:3000. VITE_API_URL sert pour un back-end déployé ailleurs.
+const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 
 export class ApiError extends Error {
