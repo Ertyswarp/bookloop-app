@@ -84,16 +84,14 @@ Vite serves the app at **http://localhost:5173** (or the next free port). The ho
 
 Network calls are centralized in `src/services/api.ts`; domain-specific calls live in `src/services/auth.ts`, `books.ts`, and `loans.ts`.
 
-- A successful login returns a JWT and public user details.
-- For the student MVP, the token is stored in `sessionStorage`, which is accessible to browser JavaScript. This is **not** a production-grade session design; XSS protections remain important.
-- The application sends `Authorization: Bearer <token>` for authenticated requests.
-- `AuthProvider` shares the current user and login/logout state across pages.
-- On reload, `/api/auth/me` validates the stored token.
-- Protected React routes redirect unauthenticated users to `/login`.
-- API `401` handling can clear a rejected session. Backend authorization always remains authoritative.
-- API errors are mapped to readable messages through `src/services/errorMessages.ts`.
-
-The backend currently issues JWTs valid for one hour. When a token expires, the user must log in again.
+- A successful login returns an **access token** (15 minutes), a **refresh token** (7 days) and public user details.
+- Both tokens are stored in `sessionStorage` (`src/services/authToken.ts`); the session ends when the tab is closed. This is a student-project design: `sessionStorage` is readable by browser JavaScript, so XSS protections remain important.
+- The application sends `Authorization: Bearer <access token>` for authenticated requests.
+- When the API answers `401 TOKEN_EXPIRED`, `apiRequest` calls `POST /api/auth/refresh` **once**, stores the new pair (the API rotates the refresh token) and replays the request. Requests that expire together share a single refresh, because the API treats the reuse of an old refresh token as theft.
+- If the refresh is refused, the session is cleared and protected pages redirect to `/login`.
+- Logging out revokes the refresh token on the API (`POST /api/auth/logout`).
+- `AuthProvider` shares the current user and login/logout state across pages; on reload, `/api/auth/me` validates the stored token.
+- API errors, including rate limiting (`429 TOO_MANY_LOGIN_ATTEMPTS`), are mapped to readable messages in `src/services/errorMessages.ts`.
 
 ## Project structure
 
@@ -123,11 +121,20 @@ src/
 ## Quality checks
 
 ```powershell
-npm.cmd run build
-npm.cmd run lint
+npm.cmd test          # unit tests (Vitest + Testing Library, jsdom)
+npm.cmd run lint      # ESLint
+npm.cmd run build     # TypeScript check + production build
+npm.cmd audit         # dependency vulnerabilities
 ```
 
-The team has also manually validated the key flows with two separate accounts: registration/login/logout, library CRUD and persistence, public search, loan request, accept/reject/cancel, handover, return, and access permissions. Automated backend integration and concurrency tests are documented in the API repository. **Automated frontend UI tests are not yet included in this MVP.**
+| Test file | What it checks |
+|---|---|
+| `src/components/RatingBadge.test.tsx` | rating display, singular/plural reviews |
+| `src/components/BookRow.test.tsx` | callbacks receive the book, actions disabled while loaned, PropTypes warning |
+| `src/components/BookForm.test.tsx` | controlled form: trimmed values, pre-filled edit, hide, saving state |
+| `src/services/api.test.ts` | Bearer header, token renewal and replay, single refresh, sign-out on refusal, network errors |
+
+The CI (GitHub Actions) runs lint, `npm audit --audit-level=high`, the unit tests and the build on every pull request. End-to-end flows (signup → login → borrow → return → review) are tested in the API repository.
 
 ## Suggested demo flow
 
@@ -160,6 +167,6 @@ BookLoop is a working student project, not a production deployment. Out of scope
 
 ## Team workflow
 
-Use a dedicated feature branch and open a pull request for team changes. Run `npm.cmd run build` and `npm.cmd run lint` before merging. Do not commit `.env.local` or any credentials.
+Use a dedicated feature branch and open a pull request for team changes. Run `npm.cmd test`, `npm.cmd run lint` and `npm.cmd run build` before merging. Do not commit `.env.local` or any credentials.
 
 **BookLoop — ESILV Software Engineering**

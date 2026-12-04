@@ -1,4 +1,4 @@
-import { getToken } from "./authToken";
+import { getRefreshToken, getToken, setTokens } from "./authToken";
 
 // Vide par défaut : les requêtes partent vers /api, que le proxy Vite redirige
 // vers http://localhost:3000. VITE_API_URL sert pour un back-end déployé ailleurs.
@@ -18,10 +18,63 @@ export class ApiError extends Error {
   }
 }
 
+/*
+ * Renouvellement de l'access token (rotation des refresh tokens).
+ * Un seul échange à la fois : l'API refuse un refresh token déjà utilisé et
+ * ferme alors toutes les sessions, donc deux requêtes expirées en même temps
+ * attendent le même renouvellement.
+ */
+let refreshing: Promise<boolean> | null = null;
+
+export function refreshAccessToken(): Promise<boolean> {
+  const refreshToken = getRefreshToken();
+
+  if (!refreshToken) return Promise.resolve(false);
+
+  refreshing ??= (async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+      });
+
+      if (!response.ok) return false;
+
+      const tokens = (await response.json()) as {
+        accessToken: string;
+        refreshToken: string;
+      };
+
+      setTokens(tokens.accessToken, tokens.refreshToken);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshing = null;
+    }
+  })();
+
+  return refreshing;
+}
+
+function readErrorCode(data: unknown): string {
+  if (
+    typeof data === "object" &&
+    data !== null &&
+    "error" in data &&
+    typeof data.error === "string"
+  ) {
+    return data.error;
+  }
+
+  return "HTTP_ERROR";
+}
 
 export async function apiRequest<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  retried = false
 ): Promise<T> {
   const token = getToken();
   const headers = new Headers(options.headers);
@@ -62,15 +115,13 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    let code = "HTTP_ERROR";
+    const code = readErrorCode(data);
 
-    if (
-      typeof data === "object" &&
-      data !== null &&
-      "error" in data &&
-      typeof data.error === "string"
-    ) {
-      code = data.error;
+    // Access token expiré : on le renouvelle une fois, puis on rejoue la requête.
+    if (response.status === 401 && code === "TOKEN_EXPIRED" && token && !retried) {
+      if (await refreshAccessToken()) {
+        return apiRequest<T>(endpoint, options, true);
+      }
     }
 
     if (

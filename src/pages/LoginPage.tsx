@@ -1,6 +1,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { getErrorMessage } from "../services/errorMessages";
 import { useAuth } from "../context/useAuth";
 import { login } from "../services/auth";
 
@@ -29,21 +30,11 @@ export default function LoginPage() {
         password,
       });
 
-      signIn(result.token, result.user);
+      signIn(result.accessToken ?? result.token, result.user, result.refreshToken);
       navigate("/my-library", { replace: true });
 
     } catch (err) {
-      if (err instanceof Error) {
-        if (err.message.includes("401")) {
-          setError("Invalid email or password.");
-        } else if (err.message.includes("403")) {
-          setError("Your account has been disabled.");
-        } else {
-          setError("Unable to log in. Please try again.");
-        }
-      } else {
-        setError("An unexpected error occurred.");
-      }
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }

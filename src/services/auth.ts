@@ -1,6 +1,6 @@
 
 import { apiRequest } from "./api";
-import { clearToken } from "./authToken";
+import { clearToken, getRefreshToken } from "./authToken";
 
 export interface RegisterInput {
   name: string;
@@ -26,7 +26,10 @@ export interface RegisterResponse {
 }
 
 export interface LoginResponse {
+  /** Identique à accessToken (ancien nom, conservé par l'API). */
   token: string;
+  accessToken?: string;
+  refreshToken?: string;
   user: User;
 }
 
@@ -56,6 +59,18 @@ export async function getCurrentUser(): Promise<MeResponse> {
   return apiRequest<MeResponse>("/api/auth/me");
 }
 
+/** Déconnexion : efface les jetons et révoque la session côté API. */
 export function logout(): void {
+  const refreshToken = getRefreshToken();
+
   clearToken();
+
+  if (refreshToken) {
+    apiRequest<void>("/api/auth/logout", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken }),
+    }).catch(() => {
+      // La session expirera d'elle-même au bout de 7 jours.
+    });
+  }
 }
