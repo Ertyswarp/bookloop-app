@@ -15,6 +15,16 @@ export function getErrorMessage(error: unknown): string {
     case "EMAIL_ALREADY_USED":
       return "This email address is already in use.";
 
+    case "TOO_MANY_LOGIN_ATTEMPTS":
+      return "Too many failed attempts. Please try again in 15 minutes.";
+
+    case "TOO_MANY_SIGNUP_ATTEMPTS":
+      return "Too many accounts created from this network. Please try again later.";
+
+    case "TOKEN_EXPIRED":
+    case "INVALID_REFRESH_TOKEN":
+      return "Your session has expired. Please log in again.";
+
     case "ACCOUNT_DISABLED":
       return "Your account has been disabled.";
 

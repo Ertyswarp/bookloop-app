@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AuthContext } from "./AuthContext";
 import { getCurrentUser, logout, type User } from "../services/auth";
-import { getToken, setToken } from "../services/authToken";
+import { getToken, setTokens } from "../services/authToken";
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -73,8 +73,8 @@ export default function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
 
-  function signIn(token: string, loggedInUser: User) {
-    setToken(token);
+  function signIn(token: string, loggedInUser: User, refreshToken?: string) {
+    setTokens(token, refreshToken);
     setUser(loggedInUser);
     setLoading(false);
   }
