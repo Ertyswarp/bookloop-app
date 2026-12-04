@@ -29,6 +29,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Dependency scan (npm audit, high and critical)
+        run: npm audit --audit-level=high
+
+      - name: Unit tests (components, hooks, services)
+        run: npm test
+
       - name: Typecheck and build
         env:
           VITE_API_URL: http://localhost:3000
